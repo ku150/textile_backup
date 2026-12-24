@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.szum123321.textile_backup.TextileBackup;
 import net.szum123321.textile_backup.TextileLogger;
 import net.szum123321.textile_backup.config.ConfigHelper;
+import net.szum123321.textile_backup.util.CommandUtil;
 
 public class BlacklistCommand {
 	private final static TextileLogger log = new TextileLogger(TextileBackup.MOD_NAME);
@@ -37,15 +38,15 @@ public class BlacklistCommand {
 		return Commands.literal("blacklist")
 				.then(Commands.literal("add")
 						.then(Commands.argument("player", EntityArgument.player())
-								.executes(BlacklistCommand::executeAdd)
+								.executes(CommandUtil.requirePermission(BlacklistCommand::executeAdd))
 						)
 				).then(Commands.literal("remove")
 						.then(Commands.argument("player", EntityArgument.player())
-								.executes(BlacklistCommand::executeRemove)
+								.executes(CommandUtil.requirePermission(BlacklistCommand::executeRemove))
 						)
 				).then(Commands.literal("list")
-						.executes(ctx -> executeList(ctx.getSource()))
-				).executes(ctx -> help(ctx.getSource()));
+						.executes(CommandUtil.requirePermission(ctx -> executeList(ctx.getSource())))
+				).executes(CommandUtil.requirePermission(ctx -> help(ctx.getSource())));
 	}
 
 	private static int help(CommandSourceStack source) {

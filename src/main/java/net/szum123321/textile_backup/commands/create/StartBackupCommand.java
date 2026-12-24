@@ -18,14 +18,15 @@
 
 package net.szum123321.textile_backup.commands.create;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
 import net.szum123321.textile_backup.Globals;
 import net.szum123321.textile_backup.TextileBackup;
 import net.szum123321.textile_backup.TextileLogger;
 import net.szum123321.textile_backup.core.create.ExecutableBackup;
+import net.szum123321.textile_backup.util.CommandUtil;
 
 import javax.annotation.Nullable;
 
@@ -34,9 +35,9 @@ public class StartBackupCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         return Commands.literal("start") //TODO: fix
-                .then(Commands.argument("comment", StringArgumentType.string())
-                        .executes(ctx -> execute(ctx.getSource(), StringArgumentType.getString(ctx, "comment")))
-                ).executes(ctx -> execute(ctx.getSource(), null));
+                .then(Commands.argument("comment", StringArgument.string())
+                        .executes(CommandUtil.requirePermission(ctx -> execute(ctx.getSource(), StringArgument.getString(ctx, "comment"))))
+                ).executes(CommandUtil.requirePermission(ctx -> execute(ctx.getSource(), null)));
     }
 
     private static int execute(CommandSourceStack source, @Nullable String comment) {

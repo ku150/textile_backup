@@ -18,7 +18,10 @@
 
 package net.szum123321.textile_backup;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.permissions.PermissionLevel;
 
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
@@ -93,18 +96,33 @@ public class TextileBackup implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("backup")
-                        .requires((ctx) -> {
-                                    try { //Check if player is whitelisted and not blacklisted and has required permission level
-                                        return ((config.get().playerWhitelist.contains(ctx.getEntityOrException().getScoreboardName()) ||
-                                                CommandUtil.canUseCommand(ctx, config.get().permissionLevel)) &&
-                                                !config.get().playerBlacklist.contains(ctx.getEntityOrException().getScoreboardName())) ||
-                                                (ctx.getServer().isSingleplayer() &&
-                                                        config.get().alwaysSingleplayerAllowed);
-                                    } catch (Exception ignored) { //Command was called from server console.
-                                        return true;
-                                    }
-                                }
-                        )
+                        .requires(PermissionPredicates.custom(context -> {
+                            // Consola / sistema siempre permitido, incluso si no hay CommandSourceStack.
+                            if (context.type() == PermissionContext.Type.SYSTEM) return true;
+
+                            CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+                            if (source != null) {
+                                return CommandUtil.hasBackupPermission(source);
+                            }
+
+                            MinecraftServer server = context.get(PermissionContext.SERVER);
+                            if (server != null && server.isSingleplayer() && config.get().alwaysSingleplayerAllowed) {
+                                return true;
+                            }
+
+                            boolean hasLevel = context.permissionLevel()
+                                    .isEqualOrHigherThan(PermissionLevel.byId(config.get().permissionLevel));
+
+                            String name = context.get(PermissionContext.NAME);
+                            if (name == null) {
+                                // Si un mod (como Carpet) pasa un ParseContext sin identidad del jugador,
+                                // dejamos pasar el parseo cuando hay whitelist activa y validamos en execute().
+                                return hasLevel || !config.get().playerWhitelist.isEmpty();
+                            }
+
+                            return (config.get().playerWhitelist.contains(name) || hasLevel)
+                                    && !config.get().playerBlacklist.contains(name);
+                        }, false))
                         .then(StartBackupCommand.register())
                         .then(CleanupCommand.register())
                         .then(WhitelistCommand.register())

@@ -25,13 +25,14 @@ import net.szum123321.textile_backup.TextileBackup;
 import net.szum123321.textile_backup.TextileLogger;
 import net.szum123321.textile_backup.core.Cleanup;
 import net.szum123321.textile_backup.core.Utilities;
+import net.szum123321.textile_backup.util.CommandUtil;
 
 public class CleanupCommand {
     private final static TextileLogger log = new TextileLogger(TextileBackup.MOD_NAME);
 
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         return Commands.literal("cleanup")
-                .executes(ctx -> execute(ctx.getSource()));
+                .executes(CommandUtil.requirePermission(ctx -> execute(ctx.getSource())));
     }
 
     private static int execute(CommandSourceStack source) {

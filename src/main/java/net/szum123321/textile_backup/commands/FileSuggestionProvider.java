@@ -23,30 +23,37 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.commands.CommandSourceStack;
 import net.szum123321.textile_backup.Globals;
 import net.szum123321.textile_backup.core.RestoreableFile;
-import net.szum123321.textile_backup.core.Utilities;
 import net.szum123321.textile_backup.core.restore.RestoreHelper;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class FileSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
-    private static final FileSuggestionProvider INSTANCE = new FileSuggestionProvider();
+public final class FileSuggestionProvider {
+    private static final SuggestionProvider<CommandSourceStack> INSTANCE =
+            SuggestionProviders.serverOnly(FileSuggestionProvider::getSuggestions);
 
-    public static FileSuggestionProvider Instance() { return INSTANCE; }
+    public static SuggestionProvider<CommandSourceStack> Instance() { return INSTANCE; }
 
-    @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> getSuggestions(
+            MinecraftServer server,
+            CommandContext<? extends SuggestionContext> ctx,
+            SuggestionsBuilder builder
+    ) {
         String remaining = builder.getRemaining();
 
-        var files = RestoreHelper.getAvailableBackups(ctx.getSource().getServer());
+        var files = RestoreHelper.getAvailableBackups(server);
+        boolean sentByPlayer = ctx.getSource().entity() != null;
 
         for (RestoreableFile file: files) {
             String formattedCreationTime = file.getCreationTime().format(Globals.defaultDateTimeFormatter);
 
             if (formattedCreationTime.startsWith(remaining)) {
-                if (Utilities.wasSentByPlayer(ctx.getSource())) {  //was typed by player
+                if (sentByPlayer) {  //was typed by player
                     if (file.getComment().isPresent()) {
                         builder.suggest(formattedCreationTime, new LiteralMessage("Comment: " + file.getComment().get()));
                     } else {

@@ -25,6 +25,7 @@ import net.szum123321.textile_backup.TextileBackup;
 import net.szum123321.textile_backup.TextileLogger;
 import net.szum123321.textile_backup.core.RestoreableFile;
 import net.szum123321.textile_backup.core.restore.RestoreHelper;
+import net.szum123321.textile_backup.util.CommandUtil;
 
 import java.util.*;
 
@@ -33,7 +34,7 @@ public class ListBackupsCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         return Commands.literal("list")
-                .executes(ctx -> { StringBuilder builder = new StringBuilder();
+                .executes(CommandUtil.requirePermission(ctx -> { StringBuilder builder = new StringBuilder();
                     var backups = RestoreHelper.getAvailableBackups(ctx.getSource().getServer());
 
                     if(backups.size() == 0) {
@@ -57,6 +58,6 @@ public class ListBackupsCommand {
                     log.sendInfo(ctx.getSource(), builder.toString());
 
                     return 1;
-                });
+                }));
     }
 }

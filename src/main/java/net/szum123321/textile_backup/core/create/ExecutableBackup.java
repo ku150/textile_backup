@@ -78,17 +78,19 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
             Globals.INSTANCE.disableWatchdog = true;
             //I think I should synchronise these two next calls...
 
-            //Execute following call on the server executor
-            server.submit(() -> {
-                if (save) { //save the world
-                    // We need to flush everything as next thing we'll be copying all the files.
-                    // this is mostly the reason for #81 - minecraft doesn't flush during scheduled saves.
-                    log.sendInfoAL(this.commandSource, "Saving server...");
+            //Execute following call on the server executor and wait until flush + noSave finish
+            if (server.isRunning()) {
+                server.submit(() -> {
+                    if (save) { //save the world
+                        // We need to flush everything as next thing we'll be copying all the files.
+                        // this is mostly the reason for #81 - minecraft doesn't flush during scheduled saves.
+                        log.sendInfoAL(this.commandSource, "Saving server...");
 
-                    server.saveEverything(true, true, false);
-                }
-                state.set(Optional.of(WorldSavingState.disable(server)));
-            });
+                        server.saveEverything(true, true, false);
+                    }
+                    state.set(Optional.of(WorldSavingState.disable(server)));
+                }).join();
+            }
 
             Globals.INSTANCE.updateTMPFSFlag(server);
 
@@ -147,7 +149,11 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
             throw e;
         } finally {
             if (state.get().isPresent()) {
-                state.get().get().enable(server);
+                if (server.isRunning()) {
+                    server.submit(() -> state.get().get().enable(server)).join();
+                } else {
+                    state.get().get().enable(server);
+                }
             }
             Globals.INSTANCE.disableWatchdog = false;
         }
